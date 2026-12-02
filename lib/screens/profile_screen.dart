@@ -12,6 +12,7 @@ import '../services/purchase_service.dart';
 import '../state/app_state.dart';
 import '../theme/text.dart';
 import '../theme/tokens.dart';
+import '../widgets/bmi_sources.dart';
 import '../widgets/ruler_picker.dart';
 import '../widgets/scaffold.dart';
 import '../widgets/sheet.dart';
@@ -336,6 +337,8 @@ class ProfileScreen extends StatelessWidget {
                               ],
                             ),
                           ),
+                          const SizedBox(height: 10),
+                          const BmiSources(),
                           if (app.weightLog.length > 1)
                             _WeightSpark(log: app.weightLog),
                         ],
