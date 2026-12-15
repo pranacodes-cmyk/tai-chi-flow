@@ -337,8 +337,7 @@ class ProfileScreen extends StatelessWidget {
                               ],
                             ),
                           ),
-                          const SizedBox(height: 10),
-                          const BmiSources(),
+                          const BmiSources(gap: 10),
                           if (app.weightLog.length > 1)
                             _WeightSpark(log: app.weightLog),
                         ],

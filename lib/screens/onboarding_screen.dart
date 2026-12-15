@@ -1908,7 +1908,6 @@ class _WeightStepState extends State<_WeightStep> {
           const SizedBox(height: 24),
           if (!widget.target) ...[
             _BmiCard(value: currentBmi),
-            const SizedBox(height: 12),
             const BmiSources(),
           ] else
             Container(
@@ -1970,10 +1969,7 @@ class _WeightStepState extends State<_WeightStep> {
                 ],
               ),
             ),
-          if (widget.target) ...[
-            const SizedBox(height: 12),
-            const BmiSources(),
-          ],
+          if (widget.target) const BmiSources(),
         ],
       ),
     );

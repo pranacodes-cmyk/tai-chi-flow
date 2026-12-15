@@ -61,6 +61,9 @@ class Content {
       guides = (j['guides'] as List? ?? const [])
           .map((e) => Guide.fromJson(e as Map<String, dynamic>))
           .toList(),
+      printables = (j['printables'] as List? ?? const [])
+          .map((e) => Printable.fromJson(e as Map<String, dynamic>))
+          .toList(),
       tips = (j['tips'] as List? ?? const [])
           .map((e) => Tip.fromJson(e as Map<String, dynamic>))
           .toList(),
@@ -189,6 +192,9 @@ class Content {
   OnbHost? get onboardingHost =>
       onboardingChapters.map((c) => c.host).whereType<OnbHost>().firstOrNull;
   final List<Guide> guides;
+
+  /// Printable PDF wall guides (empty in content published before they existed).
+  final List<Printable> printables;
   final List<Tip> tips;
   final Set<String> voice;
 

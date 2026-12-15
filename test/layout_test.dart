@@ -43,7 +43,7 @@ void main() {
   final quick = c.quickSessions.first.id;
   final routes = [
     '/language', '/welcome', '/', '/courses', '/courses?view=classes', '/meditate', '/profile', '/history', '/achievements',
-    '/movements', '/reminders', '/settings', '/edit-profile', '/plan/$starter', '/plan/$premium',
+    '/movements', '/printables', '/reminders', '/settings', '/edit-profile', '/plan/$starter', '/plan/$premium',
     '/category/${c.categories.first.id}', '/exercise/${c.exercises.first.id}', '/guide/${c.guides.first.id}',
     '/legal/privacy', '/paywall?from=onboarding&offer=regular', '/paywall?offer=gift', '/paywall?offer=exit',
     '/session/quick:$quick', '/plan-ready', '/breathe', '/meditation/${c.meditations.first.id}',

@@ -17,6 +17,7 @@ import 'screens/home_screen.dart';
 import 'screens/meditate_screen.dart';
 import 'screens/meditation_player_screen.dart';
 import 'screens/movements_screen.dart';
+import 'screens/printables_screen.dart';
 import 'screens/onboarding_screen.dart';
 import 'screens/paywall_screen.dart';
 import 'screens/plan_detail_screen.dart';
@@ -194,6 +195,10 @@ GoRouter buildRouter(AppState app) {
           s,
           MovementsScreen(initialCategory: s.uri.queryParameters['category']),
         ),
+      ),
+      GoRoute(
+        path: '/printables',
+        pageBuilder: (c, s) => _page(s, const PrintablesScreen()),
       ),
       GoRoute(
         path: '/exercise/:id',

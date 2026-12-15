@@ -16,6 +16,11 @@ void main() {
     );
   });
 
+  test("a printable guide's PDF is addressed by language and guide, versioned by content revision", () {
+    expect(printablePath('morning-flow', 'ja'), 'printables/ja/morning-flow.pdf');
+    expect(mediaUrl(printablePath('tai-chi-24', 'en'), '39'), '$kMediaBase/printables/en/tai-chi-24.pdf?v=39');
+  });
+
   test('journey Day 1 downloads its 11 films and 65 coach clips, tutor welcome first, no duplicates', () {
     final day = Content.i.plan('tai-chi-journey-30')!.days.first;
     final paths = sessionMediaPaths(day.items, Content.i.exercise, Content.i.voice, intro: day.intro, outro: day.outro);

@@ -653,6 +653,9 @@ bool isDayLocked(Plan plan, int day, bool premium) =>
 /// A program that cannot be started at all without TaiChi Flow Plus.
 bool isPlanLocked(Plan plan, bool premium) => isDayLocked(plan, 1, premium);
 
+/// A printable guide that needs TaiChi Flow Plus (free guides are open to everyone).
+bool isPrintableLocked(Printable p, bool premium) => p.premium && !premium;
+
 bool isMeditationLocked(String id, bool premium) {
   final m = Content.i.meditation(id);
   return m != null && m.premium && !premium;

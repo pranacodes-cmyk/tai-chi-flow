@@ -11,6 +11,10 @@ const String kMediaBase =
 
 String filmPath(String film) => 'video/$film.mp4';
 
+/// A printable guide's PDF in one language (`printables/<lang>/<id>.pdf`); opened with the content
+/// revision as its version so a redrawn guide is never served from a cache.
+String printablePath(String id, String lang) => 'printables/$lang/$id.pdf';
+
 /// Music loops (`audio/<key>.mp3`): Zen Garden ships in the app, composed zen tracks are streamed and cached.
 String musicPath(String key) => 'audio/$key.mp3';
 

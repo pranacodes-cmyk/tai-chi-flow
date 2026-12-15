@@ -91,6 +91,18 @@ class _CoursesScreenState extends State<CoursesScreen> {
                 onTap: () => context.push('/movements'),
               ),
             ),
+            if (c.printables.isNotEmpty) ...[
+              const SizedBox(height: 10),
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 20),
+                child: EnsoButton(
+                  label: tr('printables.title'),
+                  icon: LucideIcons.printer,
+                  variant: BtnVariant.secondary,
+                  onTap: () => context.push('/printables'),
+                ),
+              ),
+            ],
             if (classes) const SingleClassesSection(),
             if (!classes) ...[
             const SizedBox(height: 24),

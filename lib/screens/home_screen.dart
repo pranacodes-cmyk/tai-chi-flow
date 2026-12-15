@@ -13,6 +13,7 @@ import '../theme/tokens.dart';
 import '../services/purchase_service.dart';
 import '../widgets/cards.dart';
 import '../widgets/demo_film.dart';
+import '../widgets/feedback_sheet.dart';
 import '../widgets/scaffold.dart';
 import '../widgets/tab_shell.dart';
 import '../widgets/ui.dart';
@@ -116,6 +117,22 @@ class HomeScreen extends StatelessWidget {
                 ),
               ),
             ),
+            // Printable wall guides: the way to practise away from the screen.
+            if (c.printables.isNotEmpty) ...[
+              const SizedBox(height: 14),
+              Reveal(
+                delay: 0.11,
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 20),
+                  child: _CompactCard(
+                    icon: LucideIcons.printer,
+                    title: tr('printables.homeTitle'),
+                    body: tr('printables.homeBody'),
+                    onOpen: () => context.push('/printables'),
+                  ),
+                ),
+              ),
+            ],
             // Warrior as the personal pick uses its big film card below instead.
             if (secondary != null && secondary.id != warrior?.id) ...[
               const SizedBox(height: 20),
@@ -247,6 +264,20 @@ class HomeScreen extends StatelessWidget {
                     ),
                   ),
                 ],
+              ),
+            ),
+            // Feedback at the end of Today, because few people open Profile to find it.
+            const SizedBox(height: 28),
+            Reveal(
+              delay: 0.18,
+              child: Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 20),
+                child: _CompactCard(
+                  icon: LucideIcons.messagesSquare,
+                  title: tr('feedback.whatWouldMakeBetter'),
+                  body: tr('feedback.shareIdea'),
+                  onOpen: () => showFeedbackSheet(context),
+                ),
               ),
             ),
             const SizedBox(height: 40),
@@ -393,6 +424,56 @@ class _Header extends StatelessWidget {
             ),
           ),
         ],
+      ),
+    );
+  }
+}
+
+/// Compact icon card on Today: the printable wall guides and the feedback form.
+class _CompactCard extends StatelessWidget {
+  const _CompactCard({required this.icon, required this.title, required this.body, required this.onOpen});
+  final IconData icon;
+  final String title;
+  final String body;
+  final VoidCallback onOpen;
+
+  @override
+  Widget build(BuildContext context) {
+    return Pressable(
+      onTap: onOpen,
+      child: Container(
+        padding: const EdgeInsets.fromLTRB(14, 14, 16, 14),
+        decoration: BoxDecoration(
+          color: C.ivory,
+          borderRadius: BorderRadius.circular(30),
+          boxShadow: S.card,
+        ),
+        child: Row(
+          children: [
+            Container(
+              width: 52,
+              height: 52,
+              decoration: BoxDecoration(
+                color: C.jadeSoft,
+                borderRadius: BorderRadius.circular(18),
+              ),
+              child: Icon(icon, size: 24, color: C.jadeDeep),
+            ),
+            const SizedBox(width: 14),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(title, style: T.label.s(16)),
+                  const SizedBox(height: 2),
+                  Text(body, style: T.caption.c(C.muted)),
+                ],
+              ),
+            ),
+            const SizedBox(width: 8),
+            const Icon(LucideIcons.chevronRight, size: 20, color: C.jadeDeep),
+          ],
+        ),
       ),
     );
   }

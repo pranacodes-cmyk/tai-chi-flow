@@ -479,6 +479,28 @@ class Guide {
       takeaways = _strings(j['takeaways']);
 }
 
+/// Printable PDF wall guide (web: Printable). The file itself is drawn ahead of time per language
+/// and opened from the media server.
+class Printable {
+  final String id, title, subtitle, image;
+  final bool premium;
+
+  /// Movements (or course days) on the guide, and pages in its PDF.
+  final int count, pageCount;
+
+  /// A course tracker (one box per day) rather than a movement guide.
+  final bool tracker;
+  Printable.fromJson(Map<String, dynamic> j)
+    : id = j['id'],
+      title = j['title'],
+      subtitle = j['subtitle'],
+      image = j['image'],
+      premium = j['premium'] as bool? ?? true,
+      count = (j['count'] as num?)?.toInt() ?? 0,
+      pageCount = (j['pageCount'] as num?)?.toInt() ?? 1,
+      tracker = j['plan'] != null;
+}
+
 /// Short original daily tip.
 class Tip {
   final String title, body, icon;

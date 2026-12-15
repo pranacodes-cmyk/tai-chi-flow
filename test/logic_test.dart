@@ -635,6 +635,16 @@ void main() {
         ['white-crane-spreads-wings-standing'],
       );
     });
+    test('printable guides: the first is free, the rest need TaiChi Flow Plus', () {
+      final guides = Content.i.printables;
+      expect(guides.where((p) => !p.premium).map((p) => p.id).toList(), ['morning-flow']);
+      expect(guides.first.id, 'morning-flow');
+      for (final p in guides) {
+        expect(isPrintableLocked(p, true), false);
+        expect(isPrintableLocked(p, false), p.premium);
+        expect(p.count > 0 && p.pageCount > 0, true);
+      }
+    });
     test('premium single workouts are locked without TaiChi Flow Plus', () {
       final walk = Content.i.plan('cardio-boost-walk')!;
       expect(isPlanLocked(walk, false), true);
