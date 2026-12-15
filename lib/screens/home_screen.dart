@@ -14,6 +14,7 @@ import '../services/purchase_service.dart';
 import '../widgets/cards.dart';
 import '../widgets/demo_film.dart';
 import '../widgets/feedback_sheet.dart';
+import '../widgets/rate_sheet.dart';
 import '../widgets/scaffold.dart';
 import '../widgets/tab_shell.dart';
 import '../widgets/ui.dart';
@@ -32,6 +33,7 @@ class HomeScreen extends StatelessWidget {
     final stats = app.stats;
     final name = app.profile.name;
     final premium = app.premium.active;
+    final showRate = shouldShowRateCard(app.ratedApp, app.history.length);
 
     // Journey stays primary; a different selected plan has its own compact slot.
     final active = app.activePlan;
@@ -266,8 +268,24 @@ class HomeScreen extends StatelessWidget {
                 ],
               ),
             ),
+            // Rating card for people who already practised twice and have not rated yet.
+            if (showRate) ...[
+              const SizedBox(height: 28),
+              Reveal(
+                delay: 0.18,
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 20),
+                  child: _CompactCard(
+                    icon: LucideIcons.star,
+                    title: tr('rate.enjoyingTaiChiFlow'),
+                    body: tr('rate.quickRatingHelps'),
+                    onOpen: () => showRateSheet(context, app),
+                  ),
+                ),
+              ),
+            ],
             // Feedback at the end of Today, because few people open Profile to find it.
-            const SizedBox(height: 28),
+            SizedBox(height: showRate ? 12 : 28),
             Reveal(
               delay: 0.18,
               child: Padding(

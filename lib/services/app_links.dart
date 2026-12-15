@@ -1,6 +1,7 @@
 import 'dart:io' show Platform;
 
 import 'package:flutter/foundation.dart';
+import 'package:flutter/widgets.dart';
 import 'package:in_app_review/in_app_review.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 import 'package:url_launcher/url_launcher.dart';
@@ -54,24 +55,50 @@ class AppLinks {
     }
   }
 
-  /// Native rating prompt when the store allows it, otherwise the store page.
-  static Future<void> rate() async {
-    final review = InAppReview.instance;
-    try {
-      if (await review.isAvailable()) {
-        await review.requestReview();
-        return;
-      }
-      await review.openStoreListing(appStoreId: appStoreId);
-    } catch (_) {
-      await _open(
-        Uri.parse(
-          _ios
-              ? 'https://apps.apple.com/app/id$appStoreId?action=write-review'
-              : 'https://play.google.com/store/apps/details?id=$androidPackage',
-        ),
-      );
+  /// Opens this app's store page to leave a review (Play app first, web listing as fallback).
+  static Future<void> openStoreReview() async {
+    if (_ios) {
+      await _open(Uri.parse('https://apps.apple.com/app/id$appStoreId?action=write-review'));
+      return;
     }
+    if (await _open(Uri.parse('market://details?id=$androidPackage'))) return;
+    await _open(Uri.parse('https://play.google.com/store/apps/details?id=$androidPackage'));
+  }
+
+  /// The store's own rating dialog inside the app; when it does not appear (the stores cap how
+  /// often it may show and report nothing), the store page opens instead. Returns whether the
+  /// in-app dialog was shown. The stores give no signal, so "shown" is inferred: on Android the
+  /// call only returns after the dialog closes, so an instant return means nothing appeared; on
+  /// iOS the call returns at once and a shown dialog takes the app out of the foreground.
+  static Future<bool> rate() async {
+    var left = false;
+    final watch = AppLifecycleListener(
+      onStateChange: (s) {
+        if (s != AppLifecycleState.resumed) left = true;
+      },
+    );
+    var shown = false;
+    try {
+      final review = InAppReview.instance;
+      if (await review.isAvailable()) {
+        final started = DateTime.now();
+        await review.requestReview();
+        if (_ios) {
+          for (var i = 0; i < 15 && !left; i++) {
+            await Future<void>.delayed(const Duration(milliseconds: 100));
+          }
+          shown = left;
+        } else {
+          shown = DateTime.now().difference(started) >= const Duration(milliseconds: 1500);
+        }
+      }
+    } catch (_) {
+      shown = false;
+    } finally {
+      watch.dispose();
+    }
+    if (!shown) await openStoreReview();
+    return shown;
   }
 
   /// Opens the store's subscription management page.

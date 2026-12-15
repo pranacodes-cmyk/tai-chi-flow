@@ -8,8 +8,8 @@ import '../services/app_links.dart';
 import '../state/app_state.dart';
 import '../theme/text.dart';
 import '../theme/tokens.dart';
+import 'feedback_sheet.dart';
 import 'sheet.dart';
-import 'toast.dart';
 import 'ui.dart';
 import '../i18n/i18n.dart';
 
@@ -18,8 +18,13 @@ Future<void> maybeAskRating(BuildContext context, AppState app) async {
   final today = dateKey(DateTime.now());
   if (!shouldAskRating(app.ratedApp, app.ratePromptDay, today)) return;
   app.markRatePrompted(today);
-  await showEnsoSheet<void>(context, builder: (_) => _RateBody(app: app));
+  await showRateSheet(context, app);
 }
+
+/// The rating sheet itself (also opened from the Today card): 4–5 stars go straight to the store's
+/// in-app review, 1–3 stars to the private feedback form.
+Future<void> showRateSheet(BuildContext context, AppState app) =>
+    showEnsoSheet<void>(context, builder: (_) => _RateBody(app: app));
 
 class _RateBody extends StatefulWidget {
   const _RateBody({required this.app});
@@ -31,23 +36,33 @@ class _RateBody extends StatefulWidget {
 class _RateBodyState extends State<_RateBody> {
   int stars = 0;
 
+  bool _leaving = false;
+
   void _pick(int s) {
+    if (_leaving) return;
     HapticFeedback.selectionClick();
     setState(() => stars = s);
+    if (!ratingGoesToStore(s)) return;
+    // no second button: the stars fill, then the store's own review opens
+    _leaving = true;
+    Future.delayed(const Duration(milliseconds: 450), _toStore);
   }
 
-  Future<void> _submit() async {
+  Future<void> _toStore() async {
+    if (!mounted) return;
+    widget.app.setRatedApp();
+    AnalyticsService.capture('app_rated', {'stars': stars, 'to_store': true});
+    Navigator.of(context).pop();
+    final native = await AppLinks.rate();
+    AnalyticsService.capture('rate_review_opened', {'native': native});
+  }
+
+  void _feedback() {
     final nav = Navigator.of(context);
     widget.app.setRatedApp();
-    AnalyticsService.capture('app_rated', {'stars': stars, 'to_store': ratingGoesToStore(stars)});
+    AnalyticsService.capture('app_rated', {'stars': stars, 'to_store': false});
     nav.pop();
-    if (ratingGoesToStore(stars)) {
-      Toast.show(tr('rate.thankYou'), description: tr('rate.helpsOthers'), tone: 'success');
-      await AppLinks.rate();
-    } else {
-      Toast.show(tr('rate.thanksForTelling'), description: tr('rate.willMakeItBetter'));
-      await AppLinks.contact(subject: tr('rate.feedbackSubject', {'stars': stars}));
-    }
+    showFeedbackSheet(nav.context);
   }
 
   @override
@@ -102,11 +117,14 @@ class _RateBodyState extends State<_RateBody> {
             ],
           ),
           const SizedBox(height: 26),
-          EnsoButton(
-            label: stars == 0 ? tr('rate.tapAStarToRate') : (low ? tr('rate.sendFeedback') : tr('rate.rateOnStore', {'store': AppLinks.storeName})),
-            variant: stars == 0 ? BtnVariant.secondary : BtnVariant.primary,
-            onTap: stars == 0 ? null : _submit,
-          ),
+          if (low)
+            EnsoButton(label: tr('rate.sendFeedback'), variant: BtnVariant.primary, onTap: _feedback)
+          else
+            Text(
+              tr('rate.tapAStarToRate'),
+              style: T.caption.copyWith(fontSize: 14, color: C.muted),
+              textAlign: TextAlign.center,
+            ),
           const SizedBox(height: 6),
           EnsoButton(label: tr('rate.notNow'), variant: BtnVariant.ghost, onTap: () => Navigator.of(context).pop()),
         ],
@@ -127,7 +145,7 @@ class _RatePromptTriggerState extends State<RatePromptTrigger> {
   @override
   void initState() {
     super.initState();
-    Future.delayed(const Duration(milliseconds: 2200), () {
+    Future.delayed(const Duration(milliseconds: 1000), () {
       if (mounted) maybeAskRating(context, widget.app);
     });
   }

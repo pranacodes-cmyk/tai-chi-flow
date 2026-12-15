@@ -1053,6 +1053,11 @@ void main() {
       expect(ratingGoesToStore(4), true);
       expect(ratingGoesToStore(3), false);
     });
+    test('shows the Today rating card after two sessions until rated', () {
+      expect(shouldShowRateCard(false, 1), false);
+      expect(shouldShowRateCard(false, 2), true);
+      expect(shouldShowRateCard(true, 9), false);
+    });
   });
 
   test('featured meditation is free for people without Plus', () {

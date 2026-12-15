@@ -261,6 +261,9 @@ bool shouldAskRating(bool rated, String? lastAskedDay, String todayKey) =>
 /// 4–5 stars go to the store review; 1–3 stars open private feedback instead.
 bool ratingGoesToStore(int stars) => stars >= 4;
 
+/// Today shows a rating card to people who finished at least two sessions and have not rated yet.
+bool shouldShowRateCard(bool rated, int sessionsDone) => !rated && sessionsDone >= 2;
+
 /// Meditate tab's featured card: a free pick for people without Plus, so the first thing they see plays.
 String featuredMeditationId(int hour, bool premium) {
   if (hour >= 17) return premium ? 'moonlit-lake' : 'evening-wind-down';
