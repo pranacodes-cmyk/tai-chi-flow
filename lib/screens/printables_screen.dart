@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:provider/provider.dart';
-import 'package:url_launcher/url_launcher.dart';
 
 import '../data/content.dart';
 import '../data/models.dart';
@@ -10,6 +9,7 @@ import '../i18n/i18n.dart';
 import '../logic/lesson_media.dart';
 import '../logic/logic.dart';
 import '../services/analytics_service.dart';
+import '../services/media_store.dart';
 import '../state/app_state.dart';
 import '../theme/text.dart';
 import '../theme/tokens.dart';
@@ -18,28 +18,11 @@ import '../widgets/toast.dart';
 import '../widgets/ui.dart';
 
 /// Printable PDF wall guides (web: /printables). Free guides open for everyone; the rest lead to
-/// the paywall without Plus. Each PDF is drawn ahead of time per language and opened from the
-/// media server in the phone's own PDF viewer, where it can be printed or saved.
+/// the paywall without Plus. Each PDF is drawn ahead of time per language, saved into the app's own
+/// storage on first open (no permission, works offline afterwards) and shown inside the app, where
+/// it can be printed or shared.
 class PrintablesScreen extends StatelessWidget {
   const PrintablesScreen({super.key});
-
-  static Future<void> open(BuildContext context, Printable p, bool locked) async {
-    AnalyticsService.capture('printable_opened', {'id': p.id, 'locked': locked});
-    if (locked) {
-      context.push('/paywall?from=printables');
-      return;
-    }
-    var ok = false;
-    try {
-      ok = await launchUrl(
-        Uri.parse(mediaUrl(printablePath(p.id, appLang), '${Content.rev}')),
-        mode: LaunchMode.externalApplication,
-      );
-    } catch (_) {
-      ok = false;
-    }
-    if (!ok) Toast.show(tr('printables.openFailed'));
-  }
 
   @override
   Widget build(BuildContext context) {
@@ -92,13 +75,63 @@ class PrintablesScreen extends StatelessWidget {
   }
 }
 
-class _PrintableCard extends StatelessWidget {
+class _PrintableCard extends StatefulWidget {
   const _PrintableCard({required this.guide, required this.locked});
   final Printable guide;
   final bool locked;
 
   @override
+  State<_PrintableCard> createState() => _PrintableCardState();
+}
+
+class _PrintableCardState extends State<_PrintableCard> {
+  /// Download progress 0–1 while the guide is being saved, else null.
+  double? _progress;
+
+  String get _path => printablePath(widget.guide.id, appLang);
+  bool get _saved => MediaStore.printable(_path, '${Content.rev}') != null;
+
+  Future<void> _open() async {
+    final guide = widget.guide;
+    AnalyticsService.capture('printable_opened', {'id': guide.id, 'locked': widget.locked});
+    if (widget.locked) {
+      context.push('/paywall?from=printables');
+      return;
+    }
+    if (_progress != null) return;
+    final path = _path;
+    final rev = '${Content.rev}';
+    var file = MediaStore.printable(path, rev);
+    if (file == null) {
+      setState(() => _progress = 0);
+      try {
+        file = await MediaStore.savePrintable(
+          path,
+          rev,
+          onProgress: (p) {
+            if (mounted) setState(() => _progress = p);
+          },
+        );
+      } catch (_) {
+        // offline: an older saved copy is better than nothing
+        file = MediaStore.printable(path, rev, anyRev: true);
+      }
+      if (!mounted) return;
+      setState(() => _progress = null);
+      if (file == null) {
+        Toast.show(tr('printables.openFailed'));
+        return;
+      }
+    }
+    context.push('/printables/${guide.id}');
+  }
+
+  @override
   Widget build(BuildContext context) {
+    final guide = widget.guide;
+    final locked = widget.locked;
+    final saving = _progress != null;
+    final saved = !locked && !saving && _saved;
     final meta = guide.tracker
         ? tr('printables.daysPages', {'days': guide.count, 'pages': guide.pageCount})
         : tr('printables.movesPages', {'moves': guide.count, 'pages': guide.pageCount});
@@ -146,6 +179,10 @@ class _PrintableCard extends StatelessWidget {
                     Text(guide.subtitle, style: T.caption.c(C.muted)),
                     const SizedBox(height: 6),
                     Text(meta, style: T.tiny.c(C.jadeDeep)),
+                    if (saved) ...[
+                      const SizedBox(height: 4),
+                      Text(tr('printables.savedOffline'), style: T.tiny.c(C.muted)),
+                    ],
                   ],
                 ),
               ),
@@ -153,11 +190,21 @@ class _PrintableCard extends StatelessWidget {
           ),
           const SizedBox(height: 12),
           EnsoButton(
-            label: locked ? tr('common.unlockWithPlus') : tr('printables.download'),
-            icon: locked ? LucideIcons.crown : LucideIcons.download,
+            label: locked
+                ? tr('common.unlockWithPlus')
+                : saving
+                    ? tr('printables.saving', {'pct': ((_progress ?? 0) * 100).round()})
+                    : saved
+                        ? tr('printables.open')
+                        : tr('printables.download'),
+            icon: locked
+                ? LucideIcons.crown
+                : saved
+                    ? LucideIcons.fileText
+                    : LucideIcons.download,
             variant: locked ? BtnVariant.gold : BtnVariant.primary,
             size: BtnSize.md,
-            onTap: () => PrintablesScreen.open(context, guide, locked),
+            onTap: _open,
           ),
         ],
       ),

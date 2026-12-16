@@ -32,6 +32,7 @@ dependencies:
   package_info_plus: ^10.2.2
   http: ^1.6.0
   path_provider: ^2.1.5
+  printing: ^5.15.1
   posthog_flutter: 5.60.3
 
 dev_dependencies:

@@ -150,6 +150,71 @@ class MediaStore {
     throw last ?? HttpException('download failed: $p');
   }
 
+  /// A printable guide saved in the app's own storage (no permission needed, opens offline) when
+  /// it is the content revision [rev]; with [anyRev] an older saved copy also counts, for when
+  /// the newer one cannot be downloaded.
+  static File? printable(String path, String rev, {bool anyRev = false}) {
+    final d = _dir;
+    if (d == null) return null;
+    final f = File('${d.path}/$path');
+    if (!f.existsSync()) return null;
+    if (anyRev) return f;
+    final tag = File('${f.path}.rev');
+    return tag.existsSync() && tag.readAsStringSync().trim() == rev ? f : null;
+  }
+
+  /// Downloads a printable guide into the app's storage with real progress (0–1) and returns the
+  /// saved file. One revision is used for the request and the tag, so a content update during the
+  /// transfer cannot mark old bytes as current.
+  static Future<File> savePrintable(
+    String path,
+    String rev, {
+    required void Function(double progress) onProgress,
+  }) async {
+    final d = _dir;
+    if (d == null) throw StateError('media storage unavailable');
+    const stall = Duration(seconds: 15);
+    final client = http.Client();
+    Object? last;
+    try {
+      for (var attempt = 0; attempt < 3; attempt++) {
+        try {
+          onProgress(0);
+          final res = await client
+              .send(http.Request('GET', Uri.parse(mediaUrl(path, rev))))
+              .timeout(stall);
+          if (res.statusCode != 200) {
+            throw HttpException('HTTP ${res.statusCode} for $path');
+          }
+          final total = res.contentLength ?? 0;
+          final bytes = BytesBuilder(copy: false);
+          await for (final chunk in res.stream.timeout(stall)) {
+            bytes.add(chunk);
+            if (total > 0) onProgress((bytes.length / total).clamp(0.0, 1.0).toDouble());
+          }
+          final data = bytes.takeBytes();
+          // "%PDF": an error page or a cut transfer must never be saved as a guide
+          if (data.length < 5 || data[0] != 0x25 || data[1] != 0x50 || data[2] != 0x44 || data[3] != 0x46) {
+            throw HttpException('not a PDF: $path');
+          }
+          final f = File('${d.path}/$path');
+          await f.parent.create(recursive: true);
+          final tmp = File('${f.path}.part');
+          await tmp.writeAsBytes(data, flush: true);
+          await tmp.rename(f.path);
+          await File('${f.path}.rev').writeAsString(rev, flush: true);
+          return f;
+        } catch (e) {
+          last = e;
+          if (attempt < 2) await Future.delayed(Duration(milliseconds: 400 * (attempt + 1)));
+        }
+      }
+    } finally {
+      client.close();
+    }
+    throw last ?? HttpException('download failed: $path');
+  }
+
   static final Set<String> _packsStarted = {};
 
   /// Only English onboarding/UI/breath clips ship in the app; any other language downloads its
